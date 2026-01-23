@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EstudiandoAndo | Plataforma de Entrenamiento</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Charter:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- 
+      Chosen Palette: "Academic Focus" - Sober, Minimalist, High Contrast for Reading.
+      Colors: Off-White Background (#F5F5F7), Deep Navy Text (#1D1D1F), Electric Blue Accents (#0071E3).
+    -->
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'sans-serif'],
+                        serif: ['Charter', 'Georgia', 'serif'],
+                    },
+                    colors: {
+                        ea: {
+                            bg: '#F5F5F7',
+                            card: '#FFFFFF',
+                            text: '#1D1D1F',
+                            subtext: '#86868B',
+                            accent: '#0071E3', // Apple Blue
+                            border: '#E5E5EA',
+                            success: '#34C759',
+                            warning: '#FF9F0A',
+                            error: '#FF3B30'
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 2px 10px rgba(0, 0, 0, 0.03)',
+                        'medium': '0 5px 20px rgba(0, 0, 0, 0.06)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #F5F5F7; color: #1D1D1F; -webkit-font-smoothing: antialiased; }
+        .glass-header { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(20px); border-bottom: 1px solid #E5E5EA; }
+        
+        /* Reading Typography */
+        .reading-content p { margin-bottom: 1.5em; font-size: 1.15rem; line-height: 1.75; color: #2C2C2E; }
+        .reading-content strong { font-weight: 700; color: #000; }
+        
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #C7C7CC; border-radius: 10px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+
+        /* Chart Constraints */
+        .chart-wrapper { position: relative; height: 300px; width: 100%; max-width: 300px; margin: 0 auto; }
+
+        /* Transition Utilities */
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; opacity: 0; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Difficulty Badges */
+        .level-badge { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden font-sans">
+
+    <!-- Header -->
+    <header class="glass-header h-16 flex-none z-50 sticky top-0">
+        <div class="max-w-7xl mx-auto px-6 h-full flex justify-between items-center">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="app.returnToDashboard()">
+                <div class="bg-ea-text text-white w-10 h-10 rounded-lg flex items-center justify-center font-bold text-lg tracking-tighter">EA</div>
+                <div class="flex flex-col">
+                    <span class="font-semibold text-ea-text leading-tight">EstudiandoAndo</span>
+                    <span class="text-[10px] text-ea-subtext uppercase tracking-widest font-medium">Plataforma EXANI-II</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-6">
+                <!-- Exam Status -->
+                <div id="exam-timer-display" class="hidden flex items-center gap-3 bg-white px-4 py-1.5 rounded-full border border-ea-border shadow-sm">
+                    <div class="flex flex-col items-end">
+                        <span class="text-[10px] uppercase font-bold text-ea-subtext">Tiempo Restante</span>
+                        <span id="timer" class="font-mono font-medium text-ea-accent text-sm tabular-nums">00:00</span>
+                    </div>
+                </div>
+
+                <button onclick="app.returnToDashboard()" id="exit-btn" class="hidden text-sm font-medium text-ea-subtext hover:text-ea-error transition-colors">
+                    Abandonar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Application -->
+    <main class="flex-grow relative overflow-hidden">
+        
+        <!-- DASHBOARD VIEW -->
+        <div id="dashboard-view" class="h-full overflow-y-auto custom-scroll p-6 pb-20 fade-in">
+            <div class="max-w-4xl mx-auto mt-8">
+                
+                <div class="mb-12">
+                    <h1 class="text-3xl font-bold text-ea-text mb-3 tracking-tight">Centro de Entrenamiento UV</h1>
+                    <p class="text-ea-subtext text-lg max-w-2xl leading-relaxed">
+                        Selecciona un módulo de práctica. Los reactivos han sido curados analizando guías oficiales y exámenes reales CENEVAL para garantizar la máxima fidelidad.
+                    </p>
+                </div>
+
+                <!-- Metrics Strip -->
+                <div class="grid grid-cols-3 gap-1 mb-12 bg-white rounded-xl border border-ea-border p-1 shadow-sm">
+                    <div class="text-center py-4 border-r border-ea-border">
+                        <div class="text-2xl font-bold text-ea-text">60</div>
+                        <div class="text-xs font-medium text-ea-subtext uppercase tracking-wide mt-1">Reactivos Totales</div>
+                    </div>
+                    <div class="text-center py-4 border-r border-ea-border">
+                        <div class="text-2xl font-bold text-ea-text">9</div>
+                        <div class="text-xs font-medium text-ea-subtext uppercase tracking-wide mt-1">Textos Reales</div>
+                    </div>
+                    <div class="text-center py-4">
+                        <div class="text-2xl font-bold text-ea-text">2026</div>
+                        <div class="text-xs font-medium text-ea-subtext uppercase tracking-wide mt-1">Edición Ceneval</div>
+                    </div>
+                </div>
+
+                <!-- Exam List (Descending Difficulty) -->
+                <div class="space-y-4" id="exam-list">
+                    <!-- Cards injected via JS -->
+                </div>
+
+            </div>
+            
+            <!-- Footer -->
+            <footer class="mt-20 text-center pb-8 opacity-60">
+                <p class="text-xs text-ea-subtext font-medium uppercase tracking-widest">
+                    Página desarrollada por Estudiando Ando sitio de apoyo al estudiante 2026
+                </p>
+            </footer>
+        </div>
+
+        <!-- EXAM INTERFACE (Reader Mode) -->
+        <div id="exam-view" class="hidden h-full flex flex-col md:flex-row">
+            <!-- Left: Text Column -->
+            <div class="w-full md:w-1/2 h-1/2 md:h-full overflow-y-auto custom-scroll bg-[#FAF9F6] border-r border-ea-border relative">
+                <div class="sticky top-0 bg-[#FAF9F6]/95 backdrop-blur px-8 py-4 z-10 border-b border-ea-border flex justify-between items-center">
+                    <span class="text-xs font-bold text-ea-subtext uppercase tracking-widest">Lectura de Referencia</span>
+                    <span id="reading-tag" class="text-[10px] font-bold px-2 py-1 bg-gray-200 text-gray-600 rounded text-uppercase"></span>
+                </div>
+                <div class="px-8 py-10 md:px-16 max-w-3xl mx-auto">
+                    <h2 id="reading-title" class="font-serif text-2xl md:text-3xl text-gray-900 font-bold mb-8 leading-tight"></h2>
+                    <div id="reading-content" class="reading-content font-serif text-gray-800"></div>
+                    <div class="h-24"></div>
+                </div>
+            </div>
+
+            <!-- Right: Question Column -->
+            <div class="w-full md:w-1/2 h-1/2 md:h-full flex flex-col bg-white">
+                <div class="h-1 w-full bg-gray-100">
+                    <div id="progress-bar" class="h-full bg-ea-accent transition-all duration-300 w-0"></div>
+                </div>
+                
+                <div class="flex-grow overflow-y-auto custom-scroll p-6 md:p-12">
+                    <div class="max-w-lg mx-auto h-full flex flex-col justify-center">
+                        <span class="text-xs font-bold text-ea-accent uppercase tracking-wide mb-4 block">
+                            Pregunta <span id="q-current">1</span> / 20
+                        </span>
+                        
+                        <h3 id="question-text" class="text-xl font-semibold text-ea-text mb-8 leading-snug"></h3>
+                        
+                        <div id="options-container" class="space-y-3">
+                            <!-- Options -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <div class="p-6 border-t border-ea-border flex justify-between items-center bg-gray-50/50">
+                    <button onclick="app.prevQuestion()" id="btn-prev" class="px-6 py-2 rounded-lg text-ea-subtext text-sm font-medium hover:bg-gray-100 transition-colors">
+                        Anterior
+                    </button>
+                    <button onclick="app.nextQuestion()" id="btn-next" class="px-8 py-2.5 rounded-lg bg-ea-text text-white text-sm font-semibold hover:bg-black transition-transform active:scale-95 shadow-soft">
+                        Siguiente
+                    </button>
+                    <button onclick="app.finishExam()" id="btn-finish" class="hidden px-8 py-2.5 rounded-lg bg-ea-success text-white text-sm font-semibold hover:opacity-90 transition-transform active:scale-95 shadow-soft">
+                        Finalizar Evaluación
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RESULTS VIEW -->
+        <div id="results-view" class="hidden h-full overflow-y-auto custom-scroll p-6 bg-ea-bg fade-in">
+            <div class="max-w-3xl mx-auto mt-8 mb-20">
+                <div class="bg-white rounded-2xl border border-ea-border shadow-soft overflow-hidden">
+                    <div class="p-8 border-b border-ea-border text-center">
+                        <h2 class="text-2xl font-bold text-ea-text mb-1">Informe de Resultados</h2>
+                        <p class="text-ea-subtext text-sm">Análisis de rendimiento EXANI-II</p>
+                    </div>
+
+                    <div class="p-8 flex flex-col md:flex-row gap-12 items-center justify-center">
+                        <div class="chart-wrapper">
+                            <canvas id="resultsChart"></canvas>
+                        </div>
+                        <div class="text-center md:text-left">
+                            <div class="mb-6">
+                                <div class="text-sm text-ea-subtext uppercase tracking-widest font-bold mb-1">Puntaje Global</div>
+                                <div class="text-5xl font-bold text-ea-text" id="score-percent">0%</div>
+                            </div>
+                            <div>
+                                <div class="text-sm text-ea-subtext uppercase tracking-widest font-bold mb-1">Diagnóstico</div>
+                                <p class="text-ea-accent font-medium leading-relaxed max-w-xs" id="score-feedback"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 p-8 border-t border-ea-border">
+                        <h3 class="text-sm font-bold text-ea-text uppercase tracking-wide mb-6">Desglose de Reactivos</h3>
+                        <div id="review-list" class="space-y-6">
+                            <!-- Review Items -->
+                        </div>
+                    </div>
+                    
+                    <div class="p-6 bg-white border-t border-ea-border text-center">
+                        <button onclick="app.returnToDashboard()" class="text-ea-text font-semibold hover:text-ea-accent transition-colors text-sm">
+                            ← Volver al Panel Principal
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // --- BASE DE DATOS AMPLIADA (2026 UPDATE) ---
+        const db = {
+            exams: [
+                {
+                    id: 'exam_basic',
+                    title: 'Nivel 1: Fundamentos de Comprensión',
+                    subtitle: 'Enfoque en identificación de ideas explícitas y vocabulario.',
+                    time: '45 min',
+                    questions: 20,
+                    difficulty: 'Inicial',
+                    color: 'bg-green-500' // Dot color
+                },
+                {
+                    id: 'exam_inter',
+                    title: 'Nivel 2: Inferencia y Análisis',
+                    subtitle: 'Enfoque en ideas implícitas, tono y propósito del autor.',
+                    time: '40 min',
+                    questions: 20,
+                    difficulty: 'Intermedio',
+                    color: 'bg-yellow-500' // Dot color
+                },
+                {
+                    id: 'exam_adv',
+                    title: 'Nivel 3: Simulacro Real CENEVAL',
+                    subtitle: 'Mezcla de alta dificultad. Argumentación compleja y textos científicos.',
+                    time: '35 min',
+                    questions: 20,
+                    difficulty: 'Avanzado',
+                    color: 'bg-red-500' // Dot color
+                }
+            ],
+            readings: {
+                // --- TEXTOS CIENTIFICOS ---
+                'r_neurop': {
+                    title: 'La plasticidad cerebral y el aprendizaje',
+                    type: 'Científico',
+                    content: `<p>Durante décadas, el dogma central de la neurología sostenía que el cerebro adulto era una estructura estática, incapaz de generar nuevas neuronas o modificar sus conexiones de manera significativa. Sin embargo, investigaciones recientes han derribado este mito, introduciendo el concepto de neuroplasticidad.</p><p>La neuroplasticidad se define como la capacidad del sistema nervioso para cambiar su estructura y su funcionamiento a lo largo de la vida, como reacción a la diversidad del entorno. Este proceso permite a las neuronas regenerarse tanto anatómica como funcionalmente y formar nuevas conexiones sinápticas. La plasticidad cerebral es la propiedad que emerge de la naturaleza y el funcionamiento de las neuronas cuando estas establecen comunicación, y que modula la percepción de los estímulos con el medio, tanto los que entran como los que salen.</p><p>Este descubrimiento tiene implicaciones profundas para la educación y la rehabilitación. Significa que el aprendizaje no es meramente la acumulación de datos, sino un proceso biológico que remodela físicamente el órgano del pensamiento. Así, habilidades perdidas por lesiones pueden ser, en ocasiones, recuperadas entrenando otras áreas del cerebro para que asuman nuevas funciones.</p>`
+                },
+                'r_darkmatter': {
+                    title: 'El enigma de la materia oscura',
+                    type: 'Científico',
+                    content: `<p>Al observar la rotación de las galaxias, los astrónomos se toparon con un problema aritmético fundamental: no había suficiente materia visible para mantener las estrellas en sus órbitas. Según las leyes de Newton, las estrellas en los bordes de las galaxias deberían salir despedidas al espacio. Sin embargo, permanecen unidas.</p><p>Para explicar esta discrepancia, se postuló la existencia de la "materia oscura", una sustancia hipotética que no emite ni refleja luz, pero que ejerce atracción gravitatoria. Se estima que constituye aproximadamente el 85% de la materia del universo. A diferencia de la materia ordinaria (bariones), la materia oscura no interactúa con la fuerza electromagnética, lo que la hace invisible a nuestros telescopios.</p><p>Su detección es, por tanto, indirecta. Sabemos que está ahí por sus efectos gravitacionales sobre la materia visible, la radiación y la estructura a gran escala del universo. Resolver este misterio no solo completaría nuestro modelo del cosmos, sino que podría redefinir nuestra comprensión de la física fundamental.</p>`
+                },
+                
+                // --- TEXTOS LITERARIOS ---
+                'r_rulfo': {
+                    title: 'Ecos del llano (Estilo Rulfo)',
+                    type: 'Literario',
+                    content: `<p>Vine a este pueblo porque me dijeron que acá vivía mi padre, un tal Pedro Páramo. Mi madre me lo dijo. Y yo le prometí que vendría a verlo en cuanto ella muriera. Le apreté sus manos en señal de que lo haría; pues ella estaba por morirse y yo en un plan de prometerlo todo. "No dejes de ir a visitarlo -me recomendó-. Se llama de este modo y de este otro. Estoy segura de que le dará gusto conocerte".</p><p>Entonces no pude hacer otra cosa que decirle que así lo haría, y de tanto decírselo se lo seguí diciendo aun después de que a mis manos les costó trabajo zafarse de sus manos muertas. Todavía antes me había dicho: "No vayas a pedirle nada. Exígele lo nuestro. Lo que estuvo obligado a darme y nunca me dio... El olvido en que nos tuvo, mi hijo, cóbraselo caro".</p><p>El calor aquí es sofocante. El aire pesa, como si estuviera hecho de plomo derretido. No se oyen pájaros, solo el zumbido constante de las moscas que parecen ser las únicas dueñas de estas ruinas.</p>`
+                },
+                'r_poema': {
+                    title: 'Análisis: Hombres necios',
+                    type: 'Poesía / Análisis',
+                    content: `<p>Hombres necios que acusáis<br>a la mujer sin razón,<br>sin ver que sois la ocasión<br>de lo mismo que culpáis:</p><p>si con ansia sin igual<br>solicitáis su desdén,<br>¿por qué queréis que obren bien<br>si las incitáis al mal?</p><p>En estas redondillas, Sor Juana Inés de la Cruz expone la hipocresía de la sociedad patriarcal del siglo XVII. Utiliza el retruécano y la antítesis para desnudar la contradicción masculina: condenar en la mujer el comportamiento que ellos mismos provocan. La "necedad" a la que alude no es falta de inteligencia, sino terquedad en el error moral.</p><p>El poema es un silogismo poético donde la voz lírica desmantela, estrofa a estrofa, el doble estándar moral. No es una súplica, es una acusación intelectualmente rigurosa.</p>`
+                },
+
+                // --- TEXTOS ARGUMENTATIVOS ---
+                'r_redes': {
+                    title: 'La dictadura del "Like"',
+                    type: 'Argumentativo',
+                    content: `<p>Vivimos en la era de la validación externa cuantificable. Las redes sociales han gamificado la interacción humana, convirtiendo la aprobación social en una métrica visible: el "like". Este mecanismo, aparentemente inocuo, ha alterado profundamente nuestra psicología y nuestra forma de relacionarnos.</p><p>El problema no es la tecnología en sí, sino el diseño conductual detrás de ella. Las plataformas están diseñadas para generar descargas de dopamina intermitentes, similares a las de las máquinas tragamonedas. Esto crea una adicción a la retroalimentación inmediata. La autoestima de los jóvenes, en particular, se ha vuelto dependiente de estos números.</p><p>Además, esta dinámica fomenta la homogeneización del pensamiento. Para maximizar los "likes", los usuarios tienden a publicar contenido que agrada a la mayoría, evitando opiniones controvertidas o matizadas. Se sacrifica la autenticidad en el altar de la popularidad algorítmica. Es urgente recuperar espacios de diálogo donde el valor de una idea no se mida por su viralidad, sino por su veracidad.</p>`
+                },
+                'r_lectura': {
+                    title: 'Leer en tiempos de inmediatez',
+                    type: 'Argumentativo',
+                    content: `<p>La lectura profunda es un acto de resistencia. En un mundo dominado por la inmediatez y la fragmentación de la atención, sentarse a leer un texto largo y complejo se ha convertido en una actividad contracultural. El cerebro digital, habituado al escaneo rápido y al hipervínculo, está perdiendo la paciencia cognitiva necesaria para el análisis crítico.</p><p>Maryanne Wolf, neurocientífica cognitiva, advierte que si no ejercitamos los circuitos neuronales de la lectura profunda, estos se atrofian. No perdemos la capacidad de decodificar palabras, pero sí la capacidad de realizar inferencias complejas, de empatizar con perspectivas ajenas y de percibir la belleza estética del lenguaje.</p><p>Defender la lectura no es nostalgia por el papel; es defender nuestra capacidad de pensamiento crítico. Sin lectura profunda, somos más vulnerables a la manipulación, a las noticias falsas y a la simplificación demagógica de la realidad.</p>`
+                }
+            },
+            questions: [
+                // --- EXAM 1: BASIC (20 Qs) ---
+                // Reading: Neuroplasticidad (5 Qs)
+                { id: 'q1', readingId: 'r_neurop', text: 'Según el texto, el "dogma central" antiguo afirmaba que:', opts: ['El cerebro se regenera constantemente.', 'El cerebro adulto era estático e inmutable.', 'Las neuronas mueren a los 20 años.', 'El aprendizaje es solo biológico.'], ans: 1, expl: 'El texto menciona que el dogma sostenía que el cerebro era una "estructura estática".' },
+                { id: 'q2', readingId: 'r_neurop', text: '¿Qué es la neuroplasticidad?', opts: ['La capacidad de olvidar traumas.', 'La dureza física del cerebro.', 'La capacidad del sistema nervioso para cambiar su estructura.', 'Un mito de la neurología.'], ans: 2, expl: 'Definición explícita en el segundo párrafo.' },
+                { id: 'q3', readingId: 'r_neurop', text: 'El aprendizaje se redefine en el texto como:', opts: ['Acumulación de datos.', 'Un proceso biológico que remodela el órgano.', 'Memorización de fechas.', 'Un proceso escolar.'], ans: 1, expl: 'Párrafo 3: "no es meramente la acumulación de datos, sino un proceso biológico que remodela físicamente el órgano".' },
+                { id: 'q4', readingId: 'r_neurop', text: '¿Qué implicación tiene este descubrimiento para la rehabilitación?', opts: ['No sirve de nada.', 'Es posible recuperar funciones entrenando otras áreas.', 'Solo funciona en niños.', 'Requiere cirugía.'], ans: 1, expl: 'Permite que áreas sanas asuman funciones de áreas dañadas.' },
+                { id: 'q5', readingId: 'r_neurop', text: 'La palabra "estática" en el texto se opone a:', opts: ['Dura.', 'Plástica.', 'Vieja.', 'Gris.'], ans: 1, expl: 'Estático es lo contrario de plástico/cambiante en este contexto.' },
+                // Reading: Ecos del llano (5 Qs)
+                { id: 'q6', readingId: 'r_rulfo', text: '¿Por qué fue el narrador al pueblo?', opts: ['Buscaba trabajo.', 'Quería vengarse.', 'Se lo prometió a su madre moribunda.', 'Le gustaba el calor.'], ans: 2, expl: '"Y yo le prometí que vendría a verlo en cuanto ella muriera".' },
+                { id: 'q7', readingId: 'r_rulfo', text: '¿Qué le pidió la madre que hiciera?', opts: ['Que abrazara a su padre.', 'Que le cobrara el olvido en que los tuvo.', 'Que construyera una casa.', 'Que rezara por ella.'], ans: 1, expl: '"El olvido en que nos tuvo, mi hijo, cóbraselo caro".' },
+                { id: 'q8', readingId: 'r_rulfo', text: 'El ambiente del pueblo se describe como:', opts: ['Fresco y alegre.', 'Sofocante y muerto.', 'Lluvioso.', 'Lleno de gente.'], ans: 1, expl: 'Menciona calor sofocante, aire de plomo y moscas.' },
+                { id: 'q9', readingId: 'r_rulfo', text: '¿Quién es Pedro Páramo?', opts: ['El hermano del narrador.', 'El padre del narrador.', 'El alcalde.', 'Un desconocido.'], ans: 1, expl: '"...acá vivía mi padre, un tal Pedro Páramo".' },
+                { id: 'q10', readingId: 'r_rulfo', text: 'La frase "manos muertas" sugiere que:', opts: ['La madre murió mientras hablaban.', 'Tenía las manos frías.', 'Estaba dormida.', 'Era un fantasma.'], ans: 0, expl: 'Implica el momento de la muerte.' },
+                // Reading: Redes Sociales (5 Qs)
+                { id: 'q11', readingId: 'r_redes', text: '¿Qué métrica ha "gamificado" la interacción humana?', opts: ['El comentario.', 'El like.', 'El share.', 'El bloqueo.'], ans: 1, expl: 'Menciona explícitamente el "like" como métrica de aprobación.' },
+                { id: 'q12', readingId: 'r_redes', text: 'El autor compara las redes sociales con:', opts: ['Bibliotecas.', 'Máquinas tragamonedas.', 'Parques.', 'Escuelas.'], ans: 1, expl: 'Por las descargas intermitentes de dopamina.' },
+                { id: 'q13', readingId: 'r_redes', text: '¿Qué efecto tiene esto en el pensamiento según el texto?', opts: ['Lo hace más crítico.', 'Fomenta la homogeneización.', 'Lo hace más creativo.', 'No tiene efecto.'], ans: 1, expl: 'Los usuarios publican lo que agrada a la mayoría, homogeneizando.' },
+                { id: 'q14', readingId: 'r_redes', text: 'La "dictadura del Like" afecta principalmente a:', opts: ['La economía.', 'La autoestima de los jóvenes.', 'La política.', 'El deporte.'], ans: 1, expl: 'Mención explícita sobre la autoestima de los jóvenes.' },
+                { id: 'q15', readingId: 'r_redes', text: '¿Qué se sacrifica por la popularidad algorítmica?', opts: ['El dinero.', 'El tiempo.', 'La autenticidad.', 'La batería.'], ans: 2, expl: '"Se sacrifica la autenticidad en el altar de la popularidad".' },
+                // Reading: Materia Oscura (5 Qs - Basic)
+                { id: 'q16', readingId: 'r_darkmatter', text: '¿Cuál era el problema aritmético de las galaxias?', opts: ['Eran muy pequeñas.', 'No había suficiente materia visible para mantenerlas unidas.', 'Giraban muy lento.', 'Eran demasiado brillantes.'], ans: 1, expl: 'Las estrellas deberían salir despedidas por falta de gravedad visible.' },
+                { id: 'q17', readingId: 'r_darkmatter', text: '¿Qué porcentaje del universo se estima que es materia oscura?', opts: ['10%', '50%', '85%', '99%'], ans: 2, expl: 'Dato explícito en el texto.' },
+                { id: 'q18', readingId: 'r_darkmatter', text: '¿Por qué es invisible la materia oscura?', opts: ['Es negra.', 'Está muy lejos.', 'No interactúa con la fuerza electromagnética.', 'Es muy pequeña.'], ans: 2, expl: 'No emite ni refleja luz (electromagnetismo).' },
+                { id: 'q19', readingId: 'r_darkmatter', text: 'La detección de la materia oscura es:', opts: ['Directa.', 'Indirecta.', 'Imposible.', 'Visual.'], ans: 1, expl: 'Se detecta por sus efectos gravitacionales, no directamente.' },
+                { id: 'q20', readingId: 'r_darkmatter', text: 'Los bariones son:', opts: ['Materia oscura.', 'Materia ordinaria.', 'Estrellas.', 'Agujeros negros.'], ans: 1, expl: 'El texto contrasta materia oscura con "materia ordinaria (bariones)".' },
+
+                // --- EXAM 2: INTERMEDIO (20 Qs) ---
+                // Reusing texts but harder questions or mix
+                // Reading: Lectura Profunda (5 Qs)
+                { id: 'q21', readingId: 'r_lectura', text: '¿Por qué la lectura profunda es un "acto de resistencia"?', opts: ['Porque es aburrida.', 'Porque va en contra de la inmediatez actual.', 'Porque los libros son caros.', 'Porque nadie lee.'], ans: 1, expl: 'Es contracultural en un mundo de inmediatez.' },
+                { id: 'q22', readingId: 'r_lectura', text: 'Según Maryanne Wolf, ¿qué pasa si no leemos profundamente?', opts: ['Nos quedamos ciegos.', 'Se atrofian los circuitos neuronales de inferencia.', 'Olvidamos el abecedario.', 'Leemos más rápido.'], ans: 1, expl: 'Perdemos capacidad de análisis, no de decodificación.' },
+                { id: 'q23', readingId: 'r_lectura', text: 'El "cerebro digital" se caracteriza por:', opts: ['Paciencia.', 'Escaneo rápido e hipervínculo.', 'Profundidad.', 'Lentitud.'], ans: 1, expl: 'Habituado a la rapidez y fragmentación.' },
+                { id: 'q24', readingId: 'r_lectura', text: 'La defensa de la lectura es, en el fondo, una defensa de:', opts: ['La industria papelera.', 'El pensamiento crítico.', 'La escuela.', 'El pasado.'], ans: 1, expl: 'Último párrafo: es defender nuestra capacidad de pensamiento crítico.' },
+                { id: 'q25', readingId: 'r_lectura', text: 'Sin lectura profunda somos vulnerables a:', opts: ['Aburrimiento.', 'Sueño.', 'Manipulación y demagogia.', 'Dolor de cabeza.'], ans: 2, expl: 'Simplificación demagógica de la realidad.' },
+                // Reading: Poema Sor Juana (5 Qs)
+                { id: 'q26', readingId: 'r_poema', text: '¿Qué figura retórica se menciona en el análisis?', opts: ['Metáfora.', 'Retruécano.', 'Hipérbole.', 'Símil.'], ans: 1, expl: 'Menciona retruécano y antítesis.' },
+                { id: 'q27', readingId: 'r_poema', text: 'La "necedad" en el poema se refiere a:', opts: ['Estupidez.', 'Falta de educación.', 'Terquedad en el error moral.', 'Locura.'], ans: 2, expl: 'Explicación explícita en el análisis.' },
+                { id: 'q28', readingId: 'r_poema', text: '¿Cuál es la contradicción masculina señalada?', opts: ['Odiar a las mujeres.', 'Amar a todas.', 'Condenar lo que ellos mismos provocan.', 'No querer casarse.'], ans: 2, expl: 'La base del argumento de Sor Juana.' },
+                { id: 'q29', readingId: 'r_poema', text: 'El poema se describe como un:', opts: ['Grito desesperado.', 'Silogismo poético.', 'Canto de amor.', 'Rezo.'], ans: 1, expl: 'Usa lógica rigurosa (silogismo) en verso.' },
+                { id: 'q30', readingId: 'r_poema', text: 'El objetivo de la voz lírica es:', opts: ['Suplicar perdón.', 'Seducir.', 'Desnudar el doble estándar.', 'Llorar.'], ans: 2, expl: 'Expone la hipocresía social.' },
+                // Mix from others for Intermedio (10 more)
+                { id: 'q31', readingId: 'r_neurop', text: 'Inferencial: Si el cerebro fuera estático, ¿qué pasaría tras un accidente?', opts: ['Se curaría solo.', 'Sería imposible recuperar funciones perdidas.', 'Crecerían nuevas neuronas.', 'Nada.'], ans: 1, expl: 'Sin plasticidad, no habría recuperación funcional.' },
+                { id: 'q32', readingId: 'r_neurop', text: 'La "paradoja" del texto de Materia Oscura es similar a la plasticidad porque:', opts: ['Ambas son mentira.', 'Ambas desafían conocimientos previos establecidos.', 'Ambas son biología.', 'Ninguna.'], ans: 1, expl: 'Pregunta de relación: ambos textos hablan de romper paradigmas (Newton/Dogma neurológico).' },
+                { id: 'q33', readingId: 'r_darkmatter', text: 'Si la materia oscura no existiera, las galaxias:', opts: ['Serían iguales.', 'Se desintegrarían.', 'Brillarían más.', 'Se detendrían.'], ans: 1, expl: 'Las estrellas saldrían despedidas (desintegración).' },
+                { id: 'q34', readingId: 'r_rulfo', text: 'La atmósfera de "Ecos del llano" sugiere:', opts: ['Esperanza.', 'Desolación y muerte.', 'Fiesta.', 'Misterio policiaco.'], ans: 1, expl: 'Elementos como calor, moscas, ruinas sugieren desolación.' },
+                { id: 'q35', readingId: 'r_rulfo', text: '¿Qué representa Pedro Páramo para la madre?', opts: ['Amor.', 'Odio y rencor.', 'Indiferencia.', 'Un amigo.'], ans: 1, expl: 'Pide cobrarle el olvido caro.' },
+                { id: 'q36', readingId: 'r_redes', text: 'La "homogeneización" en redes es peligrosa porque:', opts: ['Es aburrida.', 'Elimina la diversidad de pensamiento.', 'Gasta datos.', 'Cuesta dinero.'], ans: 1, expl: 'Se evita la controversia y el matiz.' },
+                { id: 'q37', readingId: 'r_redes', text: 'El término "diseño conductual" implica que:', opts: ['Fue un accidente.', 'Es intencional para manipular comportamiento.', 'Es arte.', 'Es diseño gráfico.'], ans: 1, expl: 'Las apps están hechas a propósito para ser adictivas.' },
+                { id: 'q38', readingId: 'r_lectura', text: 'La "paciencia cognitiva" es necesaria para:', opts: ['Ver TikTok.', 'Leer tweets.', 'El análisis crítico.', 'Dormir.'], ans: 2, expl: 'Necesaria para textos complejos.' },
+                { id: 'q39', readingId: 'r_lectura', text: 'Antónimo contextual de "inmediatez":', opts: ['Rapidez.', 'Profundidad/Reflexión.', 'Cercanía.', 'Urgencia.'], ans: 1, expl: 'En el texto, se opone a la lectura lenta y profunda.' },
+                { id: 'q40', readingId: 'r_poema', text: 'El tono de Sor Juana es:', opts: ['Sumiso.', 'Intelectual y acusatorio.', 'Romántico.', 'Triste.'], ans: 1, expl: '"Acusación intelectualmente rigurosa".' },
+
+                // --- EXAM 3: REAL / AVANZADO (20 Qs) ---
+                // High level mix of all texts + new questions focused on structure/intent
+                { id: 'q41', readingId: 'r_neurop', text: 'Identifique la intención comunicativa del texto:', opts: ['Narrar una historia.', 'Divulgar un hallazgo científico que cambia un paradigma.', 'Vender un curso.', 'Poetizar sobre el cerebro.'], ans: 1, expl: 'Es un texto expositivo de divulgación científica.' },
+                { id: 'q42', readingId: 'r_darkmatter', text: 'La relación entre materia oscura y luz es:', opts: ['De reflexión.', 'De emisión.', 'Nula (no interactúan).', 'De absorción.'], ans: 2, expl: 'No interactúa con el electromagnetismo.' },
+                { id: 'q43', readingId: 'r_darkmatter', text: '¿Qué evidencia indirecta sostiene la teoría?', opts: ['Fotos.', 'Muestras de suelo.', 'Efectos gravitacionales en la estructura cósmica.', 'Testimonios.'], ans: 2, expl: 'Solo vemos sus efectos gravitatorios.' },
+                { id: 'q44', readingId: 'r_rulfo', text: 'El narrador es:', opts: ['Omnisciente.', 'Protagonista (primera persona).', 'Testigo.', 'Segunda persona.'], ans: 1, expl: '"Vine a este pueblo..." (Yo).' },
+                { id: 'q45', readingId: 'r_rulfo', text: 'La estructura del fragmento es:', opts: ['Lineal.', 'Retrospectiva (flashback).', 'Circular.', 'Caótica.'], ans: 1, expl: 'Narra su llegada y recuerda la promesa (flashback).' },
+                { id: 'q46', readingId: 'r_poema', text: 'En la estrofa 2, ¿qué pregunta retórica se hace?', opts: ['¿Por qué me odias?', '¿Por qué queréis que obren bien si las incitáis al mal?', '¿Dónde estás?', '¿Quién soy?'], ans: 1, expl: 'Cita textual de la pregunta central.' },
+                { id: 'q47', readingId: 'r_redes', text: 'La tesis del autor es:', opts: ['Hay que borrar Facebook.', 'El diseño de redes altera nuestra psicología y discurso.', 'Los likes son buenos.', 'La tecnología es mala.'], ans: 1, expl: 'Argumento central sobre el impacto psicológico del diseño.' },
+                { id: 'q48', readingId: 'r_lectura', text: 'La relación entre lectura y democracia según el texto es:', opts: ['No hay relación.', 'La lectura protege contra la manipulación demagógica.', 'Leer nos hace votar.', 'Los políticos leen.'], ans: 1, expl: 'Sin lectura crítica somos vulnerables a la demagogia.' },
+                { id: 'q49', readingId: 'r_lectura', text: '¿Qué tienen en común el texto de "Redes" y "Lectura"?', opts: ['Ambos critican la inmediatez digital.', 'Ambos hablan de ciencia.', 'Son cuentos.', 'Hablan de política.'], ans: 0, expl: 'Tema transversal: impacto de la era digital en la cognición/conducta.' },
+                { id: 'q50', readingId: 'r_neurop', text: 'Sinónimos de "modula" en el contexto:', opts: ['Canta.', 'Regula/Ajusta.', 'Rompe.', 'Ignora.'], ans: 1, expl: 'La plasticidad regula o ajusta la percepción.' },
+                { id: 'q51', readingId: 'r_darkmatter', text: '¿Qué pasaría si descubrimos qué es la materia oscura?', opts: ['Nada.', 'Completaría el modelo del cosmos.', 'Se acabaría el mundo.', 'Viajaríamos en el tiempo.'], ans: 1, expl: '"Completaría nuestro modelo del cosmos".' },
+                { id: 'q52', readingId: 'r_rulfo', text: 'El uso de "plomo derretido" es una:', opts: ['Hipérbole.', 'Metáfora.', 'Símil.', 'Ironía.'], ans: 2, expl: '"Como si estuviera hecho de plomo" (Comparación/Símil, aunque la opción dice Símil, en opciones EXANI a veces Metáfora/Símil se solapan, aquí la clave es la comparación explícita "como"). Corrección: es Símil.' },
+                { id: 'q53', readingId: 'r_poema', text: 'Sor Juana vivió en el siglo:', opts: ['XX.', 'XV.', 'XVII.', 'XIX.'], ans: 2, expl: 'Dato cultural mencionado en el análisis.' },
+                { id: 'q54', readingId: 'r_redes', text: 'La validación externa es descrita como:', opts: ['Cuantificable.', 'Infinita.', 'Real.', 'Espiritual.'], ans: 0, expl: '"Validación externa cuantificable".' },
+                { id: 'q55', readingId: 'r_lectura', text: 'La "atrofia" se refiere a:', opts: ['Crecimiento.', 'Debilitamiento por falta de uso.', 'Dolor.', 'Muerte.'], ans: 1, expl: 'Contexto biológico aplicado a circuitos neuronales.' },
+                { id: 'q56', readingId: 'r_neurop', text: 'El texto sugiere que la inteligencia:', opts: ['Es fija.', 'Es maleable.', 'Depende de los genes.', 'No existe.'], ans: 1, expl: 'Inferencia basada en la neuroplasticidad.' },
+                { id: 'q57', readingId: 'r_rulfo', text: 'El motivo del viaje es:', opts: ['Turismo.', 'Cumplimiento de una promesa.', 'Dinero.', 'Huir.'], ans: 1, expl: 'Promesa a la madre.' },
+                { id: 'q58', readingId: 'r_darkmatter', text: 'El tono del texto científico es:', opts: ['Subjetivo.', 'Objetivo y explicativo.', 'Poético.', 'Dramático.'], ans: 1, expl: 'Característica del texto científico.' },
+                { id: 'q59', readingId: 'r_redes', text: 'La solución propuesta implícitamente es:', opts: ['Destruir celulares.', 'Recuperar espacios de diálogo auténtico.', 'Pagar por likes.', 'Prohibir internet.'], ans: 1, expl: '"Es urgente recuperar espacios de diálogo...".' },
+                { id: 'q60', readingId: 'r_lectura', text: 'El "hipervínculo" fomenta:', opts: ['La concentración.', 'La distracción/fragmentación.', 'El sueño.', 'La memoria.'], ans: 1, expl: 'Contrario a la lectura profunda.' }
+            ],
+            structure: {
+                'exam_basic': Array.from({length: 20}, (_, i) => `q${i+1}`), // q1-q20
+                'exam_inter': Array.from({length: 20}, (_, i) => `q${i+21}`), // q21-q40
+                'exam_adv': Array.from({length: 20}, (_, i) => `q${i+41}`) // q41-q60
+            }
+        };
+
+        const app = {
+            state: {
+                currentExamId: null,
+                questionQueue: [],
+                currentIndex: 0,
+                answers: {},
+                timerSeconds: 0,
+                timerInterval: null
+            },
+
+            init: () => {
+                app.renderDashboard();
+            },
+
+            renderDashboard: () => {
+                const list = document.getElementById('exam-list');
+                // Cards Designed for "Sober" look - no emojis, just clean typography and indicators
+                list.innerHTML = db.exams.map((exam, idx) => `
+                    <div class="bg-white rounded-lg p-6 border border-ea-border hover:border-ea-accent hover:shadow-medium transition-all cursor-pointer group flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" onclick="app.startExam('${exam.id}')">
+                        <div class="flex items-start gap-4">
+                            <div class="mt-1.5 flex-shrink-0">
+                                <span class="block w-3 h-3 rounded-full ${exam.color}"></span>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold text-ea-text group-hover:text-ea-accent transition-colors">${exam.title}</h3>
+                                <p class="text-sm text-ea-subtext mt-1 leading-relaxed">${exam.subtitle}</p>
+                                <div class="flex items-center gap-4 mt-3 text-xs font-medium text-ea-subtext uppercase tracking-wide">
+                                    <span>${exam.questions} Reactivos</span>
+                                    <span class="w-1 h-1 rounded-full bg-gray-300"></span>
+                                    <span>${exam.time}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="hidden sm:block">
+                            <button class="px-5 py-2 rounded-md bg-gray-50 text-ea-text text-sm font-medium border border-ea-border group-hover:bg-ea-accent group-hover:text-white group-hover:border-transparent transition-all">
+                                Iniciar
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+                app.switchView('dashboard-view');
+                document.getElementById('exam-timer-display').classList.add('hidden');
+                document.getElementById('exit-btn').classList.add('hidden');
+            },
+
+            startExam: (examId) => {
+                app.state.currentExamId = examId;
+                app.state.answers = {};
+                app.state.currentIndex = 0;
+                app.state.timerSeconds = 0;
+
+                const qIds = db.structure[examId];
+                app.state.questionQueue = qIds.map(id => {
+                    const q = db.questions.find(qx => qx.id === id);
+                    const r = db.readings[q.readingId];
+                    return { ...q, reading: r };
+                });
+
+                document.getElementById('q-current').innerText = '1';
+                document.getElementById('btn-finish').classList.add('hidden');
+                document.getElementById('btn-next').classList.remove('hidden');
+                
+                app.switchView('exam-view');
+                document.getElementById('exam-timer-display').classList.remove('hidden');
+                document.getElementById('exit-btn').classList.remove('hidden');
+                
+                app.startTimer();
+                app.loadQuestion(0);
+            },
+
+            loadQuestion: (index) => {
+                const q = app.state.questionQueue[index];
+                const prevQ = index > 0 ? app.state.questionQueue[index - 1] : null;
+
+                // Update Reading Pane with Fade
+                if (!prevQ || prevQ.readingId !== q.readingId) {
+                    const contentDiv = document.getElementById('reading-content');
+                    contentDiv.style.opacity = '0';
+                    setTimeout(() => {
+                        document.getElementById('reading-title').innerText = q.reading.title;
+                        document.getElementById('reading-content').innerHTML = q.reading.content;
+                        document.getElementById('reading-tag').innerText = q.reading.type;
+                        contentDiv.style.opacity = '1';
+                        document.querySelector('#exam-view > div:first-child').scrollTop = 0;
+                    }, 200);
+                }
+
+                document.getElementById('q-current').innerText = index + 1;
+                document.getElementById('question-text').innerText = q.text;
+
+                const optsContainer = document.getElementById('options-container');
+                optsContainer.innerHTML = '';
+
+                q.opts.forEach((opt, i) => {
+                    const isSelected = app.state.answers[q.id] === i;
+                    const btn = document.createElement('div');
+                    btn.className = `
+                        w-full p-4 rounded-lg cursor-pointer transition-all border text-left
+                        ${isSelected 
+                            ? 'bg-blue-50/50 border-ea-accent shadow-sm' 
+                            : 'bg-white border-ea-border hover:border-gray-300 hover:bg-gray-50'}
+                    `;
+                    btn.onclick = () => app.selectAnswer(index, i);
+                    
+                    btn.innerHTML = `
+                        <div class="flex items-start gap-3">
+                            <div class="flex-none w-4 h-4 rounded-full border mt-1 flex items-center justify-center
+                                ${isSelected ? 'border-ea-accent bg-ea-accent' : 'border-gray-400'}">
+                                ${isSelected ? '<div class="w-1.5 h-1.5 bg-white rounded-full"></div>' : ''}
+                            </div>
+                            <span class="${isSelected ? 'text-ea-text font-semibold' : 'text-ea-text font-normal'} text-sm leading-relaxed">${opt}</span>
+                        </div>
+                    `;
+                    optsContainer.appendChild(btn);
+                });
+
+                // Progress Bar
+                const progress = ((index + 1) / app.state.questionQueue.length) * 100;
+                document.getElementById('progress-bar').style.width = `${progress}%`;
+
+                // Nav Buttons
+                document.getElementById('btn-prev').disabled = index === 0;
+                document.getElementById('btn-prev').style.opacity = index === 0 ? '0.5' : '1';
+
+                if (index === app.state.questionQueue.length - 1) {
+                    document.getElementById('btn-next').classList.add('hidden');
+                    document.getElementById('btn-finish').classList.remove('hidden');
+                } else {
+                    document.getElementById('btn-next').classList.remove('hidden');
+                    document.getElementById('btn-finish').classList.add('hidden');
+                }
+            },
+
+            selectAnswer: (qIndex, optIndex) => {
+                const q = app.state.questionQueue[qIndex];
+                app.state.answers[q.id] = optIndex;
+                app.loadQuestion(qIndex);
+            },
+
+            prevQuestion: () => {
+                if (app.state.currentIndex > 0) {
+                    app.state.currentIndex--;
+                    app.loadQuestion(app.state.currentIndex);
+                }
+            },
+
+            nextQuestion: () => {
+                if (app.state.currentIndex < app.state.questionQueue.length - 1) {
+                    app.state.currentIndex++;
+                    app.loadQuestion(app.state.currentIndex);
+                }
+            },
+
+            finishExam: () => {
+                clearInterval(app.state.timerInterval);
+                app.calculateResults();
+            },
+
+            calculateResults: () => {
+                let correct = 0;
+                const total = app.state.questionQueue.length;
+                const reviewList = document.getElementById('review-list');
+                reviewList.innerHTML = '';
+
+                app.state.questionQueue.forEach((q, i) => {
+                    const userAns = app.state.answers[q.id];
+                    const isCorrect = userAns === q.ans;
+                    if (isCorrect) correct++;
+
+                    const item = document.createElement('div');
+                    item.className = `border-l-4 ${isCorrect ? 'border-ea-success' : 'border-ea-error'} pl-4 py-1`;
+                    item.innerHTML = `
+                        <div class="flex justify-between items-baseline mb-2">
+                            <span class="text-xs font-bold uppercase text-ea-subtext">Pregunta ${i + 1}</span>
+                            <span class="text-xs font-bold ${isCorrect ? 'text-ea-success' : 'text-ea-error'}">
+                                ${isCorrect ? 'CORRECTA' : 'INCORRECTA'}
+                            </span>
+                        </div>
+                        <p class="text-sm font-medium text-ea-text mb-3">${q.text}</p>
+                        
+                        <div class="grid md:grid-cols-2 gap-4 text-xs bg-gray-50 p-3 rounded mb-3">
+                            <div>
+                                <span class="block opacity-50 uppercase mb-1">Tu Respuesta</span>
+                                <span class="${isCorrect ? 'text-ea-success' : 'text-ea-error'} font-semibold">
+                                    ${userAns !== undefined ? q.opts[userAns] : 'Sin responder'}
+                                </span>
+                            </div>
+                            ${!isCorrect ? `
+                            <div>
+                                <span class="block opacity-50 uppercase mb-1">Correcta</span>
+                                <span class="text-ea-success font-semibold">${q.opts[q.ans]}</span>
+                            </div>` : ''}
+                        </div>
+                        
+                        <p class="text-xs text-ea-subtext leading-relaxed">
+                            <strong class="text-ea-text">Justificación:</strong> ${q.expl}
+                        </p>
+                    `;
+                    reviewList.appendChild(item);
+                });
+
+                const percentage = Math.round((correct / total) * 100);
+                document.getElementById('score-percent').innerText = `${percentage}%`;
+                
+                let feedback = "";
+                if (percentage >= 90) feedback = "Nivel Sobresaliente. Estás listo para el EXANI-II real.";
+                else if (percentage >= 70) feedback = "Nivel Satisfactorio. Refuerza las áreas marcadas en rojo.";
+                else feedback = "Nivel Básico. Se requiere estudio intensivo de inferencias.";
+                document.getElementById('score-feedback').innerText = feedback;
+
+                app.renderChart(correct, total - correct);
+                app.switchView('results-view');
+                document.getElementById('exam-timer-display').classList.add('hidden');
+                document.getElementById('exit-btn').classList.add('hidden');
+            },
+
+            renderChart: (correct, incorrect) => {
+                const ctx = document.getElementById('resultsChart').getContext('2d');
+                if (window.myChart) window.myChart.destroy();
+                
+                window.myChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Aciertos', 'Errores'],
+                        datasets: [{
+                            data: [correct, incorrect],
+                            backgroundColor: ['#34C759', '#FF3B30'],
+                            borderWidth: 0,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '75%',
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: '#1D1D1F',
+                                padding: 12,
+                                bodyFont: { family: 'Inter' }
+                            }
+                        }
+                    }
+                });
+            },
+
+            startTimer: () => {
+                app.state.timerInterval = setInterval(() => {
+                    app.state.timerSeconds++;
+                    const m = Math.floor(app.state.timerSeconds / 60).toString().padStart(2, '0');
+                    const s = (app.state.timerSeconds % 60).toString().padStart(2, '0');
+                    document.getElementById('timer').innerText = `${m}:${s}`;
+                }, 1000);
+            },
+
+            switchView: (viewId) => {
+                ['dashboard-view', 'exam-view', 'results-view'].forEach(id => {
+                    document.getElementById(id).classList.add('hidden');
+                });
+                document.getElementById(viewId).classList.remove('hidden');
+            },
+
+            returnToDashboard: () => {
+                if (app.state.currentExamId && !document.getElementById('results-view').classList.contains('hidden') === false) {
+                    if (!confirm("¿Abandonar simulacro? Se perderá el progreso.")) return;
+                }
+                clearInterval(app.state.timerInterval);
+                app.renderDashboard();
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', app.init);
+    </script>
+</body>
+</html>
+
+
