@@ -3,10 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>EstudiandoAndo | V.04</title>
+    <title>EstudiandoAndo | V.04 Auto-Flow</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Fonts: Inter (Structural) & JetBrains Mono (Technical) & Charter (Reading) -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;500&family=Charter:wght@400;700&display=swap" rel="stylesheet">
     
     <script>
@@ -46,7 +45,6 @@
         .fade-in { animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; transform: translateY(20px); }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 
-        /* --- MOBILE FIXES --- */
         .mobile-hidden { display: none !important; }
         @media (min-width: 768px) {
             .mobile-hidden { display: flex !important; }
@@ -63,7 +61,7 @@
                 <div class="w-8 h-8 bg-black text-white flex items-center justify-center font-bold text-lg group-hover:bg-gray-800 transition-colors">EA</div>
                 <div class="flex flex-col justify-center">
                     <span class="font-bold text-xs tracking-tight leading-none">ESTUDIANDO ANDO</span>
-                    <span class="text-[9px] font-mono text-gray-500 mt-0.5">VERSION 04</span>
+                    <span class="text-[9px] font-mono text-gray-500 mt-0.5">AUTO-FLOW V.04</span>
                 </div>
             </div>
             
@@ -84,26 +82,22 @@
         
         <!-- DASHBOARD VIEW -->
         <div id="dashboard-view" class="h-full overflow-y-auto custom-scroll">
-            
-            <!-- HERO SECTION -->
             <div class="w-full bg-hero-gradient text-white pt-20 pb-24 px-4 md:px-8 shadow-xl relative overflow-hidden fade-in">
                 <div class="absolute inset-0" style="background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 40px 40px;"></div>
-                
                 <div class="max-w-screen-2xl mx-auto relative z-10">
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-12">
                         <div class="max-w-3xl">
                             <div class="inline-flex items-center gap-2 border border-white/20 px-3 py-1 rounded-full mb-8 bg-white/5 backdrop-blur-md">
                                 <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
-                                <span class="text-mono-sm tracking-widest text-white/80">SISTEMA ACTUALIZADO V.04</span>
+                                <span class="text-mono-sm tracking-widest text-white/80">FLUJO AUTOMÁTICO ACTIVO</span>
                             </div>
                             <h1 class="text-huge font-bold mb-6 text-white leading-none">
-                                PRECISIÓN<br>ACADÉMICA.
+                                PRECISIÓN<br>SIN PAUSAS.
                             </h1>
                             <p class="text-xl md:text-2xl text-gray-400 font-light leading-relaxed max-w-2xl">
-                                La plataforma definitiva para dominar el EXANI-II. Sin distracciones. Sin relleno. Solo simulaciones reales para resultados reales.
+                                Entrenamiento de alta velocidad. Selecciona tu respuesta y avanza instantáneamente. Sin botones innecesarios.
                             </p>
                         </div>
-                        
                         <div class="hidden md:block text-right">
                             <div class="text-mono-sm text-gray-500 mb-2">BASE DE DATOS</div>
                             <div class="text-5xl font-mono font-bold text-white mb-1">100%</div>
@@ -114,7 +108,6 @@
             </div>
 
             <div class="max-w-screen-2xl mx-auto p-4 md:p-8 fade-in" style="animation-delay: 0.2s;">
-                <!-- Metrics Bar -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-px bg-gray-200 border border-gray-200 mb-16">
                     <div class="bg-off-paper p-6 md:p-8">
                         <div class="text-mono-sm text-gray-500 mb-2">/ REACTIVOS</div>
@@ -129,12 +122,11 @@
                         <div class="text-3xl font-bold">CENEVAL</div>
                     </div>
                     <div class="bg-off-paper p-6 md:p-8 bg-white">
-                        <div class="text-mono-sm text-gray-500 mb-2">/ ESTADO</div>
-                        <div class="text-3xl font-bold text-green-600">ONLINE</div>
+                        <div class="text-mono-sm text-gray-500 mb-2">/ MODO</div>
+                        <div class="text-3xl font-bold text-green-600">AUTO</div>
                     </div>
                 </div>
 
-                <!-- Exam Selection -->
                 <div class="flex items-center gap-4 mb-8">
                     <span class="w-8 h-px bg-black"></span>
                     <h3 class="text-mono-sm font-bold text-black">SELECCIONA TU NIVEL</h3>
@@ -202,19 +194,17 @@
                     </div>
                 </div>
 
-                <!-- Navigation -->
+                <!-- Navigation Minimalista -->
                 <div class="p-6 md:p-8 border-t border-gray-100 bg-white flex justify-between items-center flex-none z-10">
-                    <button onclick="app.prevQuestion()" id="btn-prev" class="text-mono-sm font-bold text-gray-400 hover:text-black transition-colors">
-                        ANTERIOR
+                    <button onclick="app.prevQuestion()" id="btn-prev" class="text-mono-sm font-bold text-gray-400 hover:text-black transition-colors flex items-center gap-2">
+                        ← ANTERIOR
                     </button>
-                    <!-- Mobile Text Toggle Shortcut -->
-                    <button onclick="app.switchMobileTab('text')" class="md:hidden text-mono-sm border border-gray-300 px-3 py-1 rounded">
+                    <!-- Mobile Toggle -->
+                    <button onclick="app.switchMobileTab('text')" class="md:hidden text-mono-sm border border-gray-300 px-4 py-2 rounded hover:bg-gray-100">
                         VER TEXTO
                     </button>
-                    <!-- REMOVED NEXT BUTTON, auto-advance implemented -->
-                    <button onclick="app.finishExam()" id="btn-finish" class="hidden bg-black text-white text-mono-sm font-bold px-8 py-4 hover:bg-gray-800 transition-colors ml-auto">
-                        FINALIZAR
-                    </button>
+                    <!-- Espacio vacio a la derecha para balancear -->
+                    <div class="w-20 hidden md:block"></div>
                 </div>
             </div>
         </div>
@@ -412,7 +402,6 @@
                 app.renderDashboard();
             },
 
-            // --- MOBILE UI LOGIC ---
             switchMobileTab: (tab) => {
                 app.state.mobileTab = tab;
                 const paneText = document.getElementById('pane-text');
@@ -421,32 +410,22 @@
                 const btnQuestion = document.getElementById('tab-question');
 
                 if (tab === 'text') {
-                    // Show Text
                     paneText.classList.remove('mobile-hidden');
                     paneQuestion.classList.add('mobile-hidden');
-                    
-                    // Style Buttons
                     btnText.classList.add('bg-black', 'text-white');
                     btnText.classList.remove('bg-off-paper', 'text-black');
-                    btnText.classList.add('border-r', 'border-gray-300');
-                    
                     btnQuestion.classList.remove('bg-black', 'text-white');
                     btnQuestion.classList.add('bg-off-paper', 'text-black');
                 } else {
-                    // Show Question
                     paneText.classList.add('mobile-hidden');
                     paneQuestion.classList.remove('mobile-hidden');
-                    
-                    // Style Buttons
                     btnQuestion.classList.add('bg-black', 'text-white');
                     btnQuestion.classList.remove('bg-off-paper', 'text-black');
-                    
                     btnText.classList.remove('bg-black', 'text-white');
                     btnText.classList.add('bg-off-paper', 'text-black');
                 }
             },
 
-            // --- CORE LOGIC ---
             renderDashboard: () => {
                 const list = document.getElementById('exam-list');
                 list.innerHTML = db.exams.map((exam) => `
@@ -486,13 +465,10 @@
                 });
 
                 document.getElementById('q-current').innerText = '01';
-                document.getElementById('btn-finish').classList.add('hidden');
-                // Remove Next Button Reference Logic since button is gone
+                // Remove button visibility logic as buttons are gone
                 
                 app.switchView('exam-view');
-                // Force mobile tab state at start
                 app.switchMobileTab('question');
-                
                 document.getElementById('exam-timer-display').classList.remove('hidden');
                 document.getElementById('exit-btn').classList.remove('hidden');
                 
@@ -543,27 +519,26 @@
 
                 document.getElementById('btn-prev').disabled = index === 0;
                 document.getElementById('btn-prev').style.opacity = index === 0 ? '0.3' : '1';
-
-                if (index === app.state.questionQueue.length - 1) {
-                    document.getElementById('btn-finish').classList.remove('hidden');
-                } else {
-                    document.getElementById('btn-finish').classList.add('hidden');
-                }
+                
+                // No button visibility logic needed here
             },
 
             selectAnswer: (qIndex, optIndex) => {
                 const q = app.state.questionQueue[qIndex];
                 app.state.answers[q.id] = optIndex;
                 
-                // 1. Update UI to show selection immediately
                 app.loadQuestion(qIndex); 
 
-                // 2. Auto Advance logic
-                if (qIndex < app.state.questionQueue.length - 1) {
-                    setTimeout(() => {
+                // --- AUTO ADVANCE LOGIC ---
+                setTimeout(() => {
+                    if (qIndex < app.state.questionQueue.length - 1) {
+                        // Not last question: Go to next
                         app.nextQuestion();
-                    }, 300); // Small delay for user feedback
-                }
+                    } else {
+                        // Last question: Finish exam
+                        app.finishExam();
+                    }
+                }, 300);
             },
 
             prevQuestion: () => {
@@ -577,7 +552,6 @@
                 if (app.state.currentIndex < app.state.questionQueue.length - 1) {
                     app.state.currentIndex++;
                     app.loadQuestion(app.state.currentIndex);
-                    // On mobile, force switch to question view when moving to next question
                     if (window.innerWidth < 768) app.switchMobileTab('question');
                 }
             },
