@@ -47,12 +47,9 @@
         @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 
         /* --- MOBILE FIXES --- */
-        /* Force hidden on mobile when class is applied, regardless of flex/block */
         .mobile-hidden { display: none !important; }
-        
-        /* Desktop: Always show, never hide via this class */
         @media (min-width: 768px) {
-            .mobile-hidden { display: flex !important; } /* Restore flex for desktop panes */
+            .mobile-hidden { display: flex !important; }
             .mobile-only { display: none !important; }
         }
     </style>
@@ -88,9 +85,8 @@
         <!-- DASHBOARD VIEW -->
         <div id="dashboard-view" class="h-full overflow-y-auto custom-scroll">
             
-            <!-- HERO SECTION: DEGRADADO NEGRO -->
+            <!-- HERO SECTION -->
             <div class="w-full bg-hero-gradient text-white pt-20 pb-24 px-4 md:px-8 shadow-xl relative overflow-hidden fade-in">
-                <!-- Decorative grid lines (subtle) -->
                 <div class="absolute inset-0" style="background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 40px 40px;"></div>
                 
                 <div class="max-w-screen-2xl mx-auto relative z-10">
@@ -173,7 +169,6 @@
             </div>
 
             <!-- Left: Text Column -->
-            <!-- Use flex-1 to fill space properly below tabs, overflow-y-auto for scrolling internal content -->
             <div id="pane-text" class="flex-1 w-full md:w-1/2 overflow-y-auto custom-scroll bg-[#FAFAFA] border-r border-gray-200 relative">
                 <div class="sticky top-0 bg-[#FAFAFA]/95 backdrop-blur px-6 py-4 z-10 border-b border-gray-200 flex justify-between items-center">
                     <span class="text-mono-sm text-gray-500">/ DOCUMENTO FUENTE</span>
@@ -216,10 +211,8 @@
                     <button onclick="app.switchMobileTab('text')" class="md:hidden text-mono-sm border border-gray-300 px-3 py-1 rounded">
                         VER TEXTO
                     </button>
-                    <button onclick="app.nextQuestion()" id="btn-next" class="bg-black text-white text-mono-sm font-bold px-8 py-4 hover:bg-gray-800 transition-colors">
-                        SIGUIENTE
-                    </button>
-                    <button onclick="app.finishExam()" id="btn-finish" class="hidden bg-black text-white text-mono-sm font-bold px-8 py-4 hover:bg-gray-800 transition-colors">
+                    <!-- REMOVED NEXT BUTTON, auto-advance implemented -->
+                    <button onclick="app.finishExam()" id="btn-finish" class="hidden bg-black text-white text-mono-sm font-bold px-8 py-4 hover:bg-gray-800 transition-colors ml-auto">
                         FINALIZAR
                     </button>
                 </div>
@@ -494,7 +487,7 @@
 
                 document.getElementById('q-current').innerText = '01';
                 document.getElementById('btn-finish').classList.add('hidden');
-                document.getElementById('btn-next').classList.remove('hidden');
+                // Remove Next Button Reference Logic since button is gone
                 
                 app.switchView('exam-view');
                 // Force mobile tab state at start
@@ -552,10 +545,8 @@
                 document.getElementById('btn-prev').style.opacity = index === 0 ? '0.3' : '1';
 
                 if (index === app.state.questionQueue.length - 1) {
-                    document.getElementById('btn-next').classList.add('hidden');
                     document.getElementById('btn-finish').classList.remove('hidden');
                 } else {
-                    document.getElementById('btn-next').classList.remove('hidden');
                     document.getElementById('btn-finish').classList.add('hidden');
                 }
             },
@@ -563,7 +554,16 @@
             selectAnswer: (qIndex, optIndex) => {
                 const q = app.state.questionQueue[qIndex];
                 app.state.answers[q.id] = optIndex;
-                app.loadQuestion(qIndex);
+                
+                // 1. Update UI to show selection immediately
+                app.loadQuestion(qIndex); 
+
+                // 2. Auto Advance logic
+                if (qIndex < app.state.questionQueue.length - 1) {
+                    setTimeout(() => {
+                        app.nextQuestion();
+                    }, 300); // Small delay for user feedback
+                }
             },
 
             prevQuestion: () => {
